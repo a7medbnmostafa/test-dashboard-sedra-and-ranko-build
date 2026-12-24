@@ -1,0 +1,53 @@
+.drawer-panel { max-width: 100%; }
+@media (min-width: 768px)  { .drawer-panel { max-width: 520px; } }
+@media (min-width: 1024px) { .drawer-panel { max-width: 768px; } }
+@media (min-width: 1440px) { .drawer-panel { max-width: 1120px; } }
+
+.data-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+@media (max-width: 767px) {
+  .touch-target { min-width: 44px; min-height: 44px; }
+}
+
+.sidebar-collapsed { width: 68px !important; }
+.sidebar-collapsed .sb-label,
+.sidebar-collapsed .sb-group-title,
+.sidebar-collapsed .sb-brand-text { display: none !important; }
+.sidebar-collapsed .sb-link { justify-content: center; padding-left: 0.5rem; padding-right: 0.5rem; }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ============================================================
+   MOBILE-FIRST breakpoints
+   base    : 360px  (الافتراضي في كل الكلاسات)
+   md 768  : tablet
+   lg 1024 : desktop
+   xl 1280 : large
+============================================================ */
+
+/* ---- Editor drawer: mobile = full-screen, tablet = 480, desktop = 768 ---- */
+.drawer-panel { max-width: 100%; }
+/* @media (min-width: 768px)  { .drawer-panel { max-width: 480px; } }
+@media (min-width: 1024px) { .drawer-panel { max-width: 768px; } } */
+
+/* ---- Prevent horizontal scroll from wide tables ---- */
+/* .data-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; } */
+
+/* ---- Touch targets: أي زر/حقل أصغر من 44px يترفع ---- */
+/* @media (max-width: 767px) {
+  .touch-target { min-width: 44px; min-height: 44px; }
+} */
