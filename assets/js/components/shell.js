@@ -12,12 +12,12 @@ function renderSidebarContent() {
   const collapsed = !!state.sidebarCollapsed;
   const newLeadsCount = leads.filter(l => l.status === 'new').length;
   return `
-    <div class="h-14 md:h-16 flex items-center gap-3 px-4 md:px-5 border-b border-gray-200">
+    <div class="h-14 md:h-16 flex items-center gap-3 px-4 md:px-5 border-b border-gray-200 flex-shrink-0">
       <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary-600 text-white flex items-center justify-center shadow-sm flex-shrink-0"><i data-lucide="snowflake" class="w-5 h-5"></i></div>
       <div class="flex-1 min-w-0 sb-brand-text"><div class="font-bold text-ink leading-tight truncate">رانكو بيلد</div><div class="text-[11px] text-ink-quaternary tracking-wide truncate">RANKO BUILD · ADMIN</div></div>
       <button onclick="toggleMobileSidebar()" class="lg:hidden touch-target w-11 h-11 rounded-lg hover:bg-gray-100 flex items-center justify-center text-ink-secondary flex-shrink-0" aria-label="إغلاق القائمة"><i data-lucide="x" class="w-5 h-5"></i></button>
     </div>
-    <nav class="flex-1 overflow-y-auto p-3 space-y-1">
+    <nav class="flex-1 min-h-0 overflow-y-auto p-3 space-y-1 pb-6">
       ${SIDEBAR_GROUPS.map(g => `
         <div class="text-[11px] font-bold text-ink-quaternary px-3 py-2 sb-group-title">${g.id}</div>
         ${g.items.map(r => {
@@ -33,7 +33,7 @@ function renderSidebarContent() {
         }).join('')}
       `).join('')}
     </nav>
-    <div class="p-3 border-t border-gray-200 space-y-1">
+    <div class="p-3 border-t border-gray-200 space-y-1 flex-shrink-0">
       <button onclick="toggleSidebarCollapse()" class="hidden lg:flex w-full items-center gap-3 px-3 py-2 rounded-lg text-xs text-ink-tertiary hover:bg-gray-50" aria-label="طي القائمة">
         <i data-lucide="${collapsed ? 'panel-right-open' : 'panel-right-close'}" class="w-[18px] h-[18px]"></i>
         <span class="sb-label">${collapsed ? 'توسيع القائمة' : 'طي القائمة'}</span>
@@ -101,7 +101,7 @@ function refreshSidebar() {
   refreshIcons();
 }
 
-/* ---- Global Search Modal (#20) ---- */
+/* ---- Global Search Modal ---- */
 function openGlobalSearch() {
   if (document.getElementById('globalSearchModal')) return;
   document.body.insertAdjacentHTML('beforeend', `
@@ -146,8 +146,14 @@ function runGlobalSearch(q) {
   });
 
   leads.forEach(l => {
-    if (query && ((l.fullName||'').toLowerCase().includes(query) || (l.phone||'').includes(query))) {
-      results.push({ type:'طلب', title:l.fullName || l.id, sub:l.phone || l.service || '', icon:'inbox', href:'#/leads' });
+    if (query && ((l.fullName||'').toLowerCase().includes(query) || (l.phone||'').includes(query) || (l.orderNumber||'').toLowerCase().includes(query))) {
+      results.push({ type:'طلب', title:l.fullName || l.id, sub:l.orderNumber || l.phone || l.service || '', icon:'inbox', href:'#/leads' });
+    }
+  });
+
+  storeOrders.forEach(o => {
+    if (query && ((o.orderNumber||'').toLowerCase().includes(query) || (o.customerName||'').toLowerCase().includes(query))) {
+      results.push({ type:'طلب متجر', title:o.customerName || o.id, sub:o.orderNumber || '', icon:'shopping-bag', href:'#/store-orders' });
     }
   });
 
@@ -173,7 +179,6 @@ function runGlobalSearch(q) {
     </a>`).join('');
   refreshIcons();
 }
-
 
 
 
