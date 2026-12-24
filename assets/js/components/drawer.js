@@ -193,6 +193,50 @@ document.addEventListener('change', e => {
   }
 });
 
+
+
+function openEditorDrawer({ blockId, blocks, schemas, onSave, item, schema, title, subtitle }) {
+  DrawerState.dirty = false;
+
+  if (item !== undefined && schema) {
+    // Single item mode — wrap as a pseudo-block
+    const wrapper = {
+      id: '_item_',
+      labelAr: title || (item.title && item.title.ar) || (item.name && item.name.ar) || '_',
+      labelEn: subtitle || (item.title && item.title.en) || (item.name && item.name.en) || '',
+      anchor: '',
+      data: item,
+    };
+    DrawerState.blocksRef = [wrapper];
+    DrawerState.schemasRef = { '_item_': schema };
+    DrawerState.current.blockId = '_item_';
+    DrawerState.isSingleMode = true;
+    DrawerState.onSave = onSave || (() => { saveAll(); closeEditorDrawer(true); showToast('تم الحفظ'); });
+  } else {
+    // List mode (existing)
+    DrawerState.blocksRef = blocks;
+    DrawerState.schemasRef = schemas;
+    DrawerState.current.blockId = blockId;
+    DrawerState.isSingleMode = false;
+    DrawerState.onSave = onSave || (() => saveDrawerChanges());
+  }
+
+  DrawerState.current.tab = 'ar';
+  document.getElementById('drawer').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  renderEditorDrawer();
+  requestAnimationFrame(() => {
+    document.getElementById('drawerPanel').classList.add('open');
+    document.getElementById('drawerBackdrop').classList.add('open');
+  });
+}
+
+function openItemEditor({ item, schema, title, subtitle, onSave }) {
+  openEditorDrawer({ item, schema, title, subtitle, onSave });
+}
+
+
+
 document.addEventListener('click', e => {
   const tabBtn = e.target.closest('.editor-tab');
   if (tabBtn && document.getElementById('drawer') && !document.getElementById('drawer').classList.contains('hidden')) {

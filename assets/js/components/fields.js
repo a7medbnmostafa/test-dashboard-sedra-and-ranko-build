@@ -193,6 +193,53 @@ function addProjectTab() {
   renderEditorDrawer();
 }
 
+
+
+
+
+
+
+function renderImageField(dataPath, val) {
+  return `<div class="flex items-center gap-3">
+    <div class="w-20 h-20 rounded-lg border border-dashed border-gray-300 bg-gray-50 flex items-center justify-center overflow-hidden flex-shrink-0">
+      ${val ? imgTag(val, '', 'w-full h-full object-cover') : `<i data-lucide="image" class="w-6 h-6 text-gray-400"></i>`}
+    </div>
+    <div class="flex-1 min-w-0 space-y-2">
+      <input type="text" data-path="${dataPath}" value="${escapeAttr(val || '')}" dir="ltr" class="w-full h-11 md:h-9 px-3 rounded-lg border border-gray-300 bg-white text-sm text-left focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary-100" placeholder="assets/img/...">
+      <button type="button" onclick="openImagePicker('${dataPath}', '${escapeAttr(val || '')}')" class="touch-target h-11 md:h-9 px-3 rounded-lg border border-gray-300 bg-white text-xs font-medium text-ink-secondary hover:border-primary hover:text-primary flex items-center gap-1.5"><i data-lucide="image" class="w-3.5 h-3.5"></i> تغيير الصورة</button>
+    </div>
+  </div>`;
+}
+
+function renderImageList(block, path) {
+  const items = getByPath(block.data, path) || [];
+  const lang = DrawerState.current.tab === 'en' ? 'en' : 'ar';
+  return `<div class="space-y-3">
+    ${items.map((item, i) => `
+      <div class="flex items-start gap-3 rounded-lg border border-gray-200 p-3 bg-gray-50/60">
+        <div class="w-16 h-16 rounded-lg border border-dashed border-gray-300 bg-white flex items-center justify-center overflow-hidden flex-shrink-0">
+          ${item.url ? imgTag(item.url, '', 'w-full h-full object-cover') : `<i data-lucide="image" class="w-5 h-5 text-gray-400"></i>`}
+        </div>
+        <div class="flex-1 min-w-0 space-y-2">
+          <div class="text-[11px] font-bold text-ink-tertiary">صورة ${i + 1}</div>
+          <input type="text" data-path="data.${path}.${i}.url" value="${escapeAttr(item.url || '')}" dir="ltr" class="w-full h-11 md:h-8 px-2.5 rounded-lg border border-gray-300 bg-white text-xs text-left" placeholder="assets/img/...">
+          <input type="text" data-path="data.${path}.${i}.alt.${lang}" value="${escapeAttr(item.alt?.[lang] || '')}" class="w-full h-11 md:h-8 px-2.5 rounded-lg border border-gray-300 bg-white text-xs" placeholder="نص بديل (${lang === 'ar' ? 'عربي' : 'English'})">
+          <button type="button" onclick="openImagePicker('data.${path}.${i}.url', '${escapeAttr(item.url || '')}')" class="touch-target h-11 md:h-9 px-3 rounded-lg border border-gray-300 bg-white text-xs font-medium text-ink-secondary hover:border-primary hover:text-primary flex items-center gap-1.5"><i data-lucide="image" class="w-3.5 h-3.5"></i> تغيير الصورة</button>
+        </div>
+      </div>`).join('')}
+  </div>`;
+}
+
+
+
+
+
+
+
+
+
+
+
 function deleteProjectTab(ti) {
   const block = DrawerState.blocksRef.find(b => b.id === DrawerState.current.blockId);
   if (!block || !block.data.projectTabs) return;

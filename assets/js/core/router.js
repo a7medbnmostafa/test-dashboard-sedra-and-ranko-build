@@ -1,7 +1,3 @@
-/* =========================================================
-   ROUTER — NAVIGATE + ROUTE HANDLING + SKELETON/ERROR
-========================================================= */
-
 function navigate(route) {
   if (location.hash === '#' + route) { if (window.onRoute) window.onRoute(); return; }
   location.hash = route;
@@ -12,16 +8,19 @@ function onRoute() {
   const route = hash.split('?')[0];
   if (!isLoggedIn() && route !== '/login') { location.hash = '/login'; return; }
   if (isLoggedIn() && route === '/login') { location.hash = '/overview'; return; }
-  state.route = route;
+
+  // Parse base + sub-route
+  const parts = route.split('/').filter(Boolean);
+  const baseRoute = '/' + (parts[0] || '');
+  const subId = parts[1] || null;
+
+  state.route = baseRoute;
+  state.subId = subId;
 
   const app = document.getElementById('app');
-  if (route === '/login') {
-    app.innerHTML = Pages.login();
-    refreshIcons();
-    return;
-  }
+  if (baseRoute === '/login') { app.innerHTML = Pages.login(); refreshIcons(); return; }
 
-  const meta = ROUTES[route];
+  const meta = ROUTES[baseRoute];
   if (!meta) { location.hash = '/overview'; return; }
 
   const collapsed = !!state.sidebarCollapsed;
@@ -35,18 +34,11 @@ function onRoute() {
 
   const pageEl = document.getElementById('page');
   const renderer = Pages[meta.page];
-
   if (typeof renderer !== 'function') {
-    pageEl.innerHTML = renderErrorState({
-      title: 'تعذر تحميل الصفحة',
-      description: `لم يتم العثور على معالج الصفحة "${meta.page}".`,
-      onRetry: 'onRoute()',
-    });
-    refreshIcons();
-    return;
+    pageEl.innerHTML = renderErrorState({ title:'تعذر تحميل الصفحة', description:`لم يتم العثور على معالج "${meta.page}".`, onRetry:'onRoute()' });
+    refreshIcons(); return;
   }
 
-  // Skeleton while mounting (#7)
   pageEl.innerHTML = renderSkeleton(meta.page === 'leads' || meta.page === 'leadStatuses' ? 'table' : 'cards');
   refreshIcons();
 
@@ -57,20 +49,96 @@ function onRoute() {
       refreshIcons();
     } catch (err) {
       console.error('Page render error:', err);
-      pageEl.innerHTML = renderErrorState({
-        title: 'حدث خطأ غير متوقع',
-        description: err && err.message ? err.message : 'يرجى إعادة المحاولة.',
-        onRetry: 'onRoute()',
-      });
+      pageEl.innerHTML = renderErrorState({ title:'حدث خطأ غير متوقع', description: err && err.message ? err.message : 'يرجى إعادة المحاولة.', onRetry:'onRoute()' });
       refreshIcons();
     }
   }, 120);
 }
 
-function handleLogout() {
-  setLoggedIn(false);
-  navigate('/login');
-}
+function handleLogout() { setLoggedIn(false); navigate('/login'); }
+
+
+
+
+
+
+
+
+
+
+// /* =========================================================
+//    ROUTER — NAVIGATE + ROUTE HANDLING + SKELETON/ERROR
+// ========================================================= */
+
+// function navigate(route) {
+//   if (location.hash === '#' + route) { if (window.onRoute) window.onRoute(); return; }
+//   location.hash = route;
+// }
+
+// function onRoute() {
+//   const hash = location.hash.slice(1) || '/overview';
+//   const route = hash.split('?')[0];
+//   if (!isLoggedIn() && route !== '/login') { location.hash = '/login'; return; }
+//   if (isLoggedIn() && route === '/login') { location.hash = '/overview'; return; }
+//   state.route = route;
+
+//   const app = document.getElementById('app');
+//   if (route === '/login') {
+//     app.innerHTML = Pages.login();
+//     refreshIcons();
+//     return;
+//   }
+
+//   const meta = ROUTES[route];
+//   if (!meta) { location.hash = '/overview'; return; }
+
+//   const collapsed = !!state.sidebarCollapsed;
+//   app.innerHTML = `<div class="flex min-h-screen">
+//     ${renderSidebar()}${renderMobileSidebar()}
+//     <div class="flex-1 ${collapsed ? 'lg:mr-[68px]' : 'lg:mr-64'} min-w-0">
+//       ${renderTopbar()}
+//       <main id="page" class="p-4 md:p-6"></main>
+//     </div>
+//   </div>`;
+
+//   const pageEl = document.getElementById('page');
+//   const renderer = Pages[meta.page];
+
+//   if (typeof renderer !== 'function') {
+//     pageEl.innerHTML = renderErrorState({
+//       title: 'تعذر تحميل الصفحة',
+//       description: `لم يتم العثور على معالج الصفحة "${meta.page}".`,
+//       onRetry: 'onRoute()',
+//     });
+//     refreshIcons();
+//     return;
+//   }
+
+//   // Skeleton while mounting (#7)
+//   pageEl.innerHTML = renderSkeleton(meta.page === 'leads' || meta.page === 'leadStatuses' ? 'table' : 'cards');
+//   refreshIcons();
+
+//   setTimeout(() => {
+//     try {
+//       pageEl.innerHTML = renderer();
+//       if (Pages[meta.page + 'AfterMount']) Pages[meta.page + 'AfterMount']();
+//       refreshIcons();
+//     } catch (err) {
+//       console.error('Page render error:', err);
+//       pageEl.innerHTML = renderErrorState({
+//         title: 'حدث خطأ غير متوقع',
+//         description: err && err.message ? err.message : 'يرجى إعادة المحاولة.',
+//         onRetry: 'onRoute()',
+//       });
+//       refreshIcons();
+//     }
+//   }, 120);
+// }
+
+// function handleLogout() {
+//   setLoggedIn(false);
+//   navigate('/login');
+// }
 
 
 
