@@ -14,14 +14,14 @@ function openImagePicker(targetPath, currentUrl, onPick) {
 
   document.body.insertAdjacentHTML('beforeend', `
     <div class="fixed inset-0 z-[80] flex items-center justify-center p-0 md:p-4" id="imagePickerModal">
-      <div class="absolute inset-0 bg-black/50 backdrop-blur-[2px]" onclick="closeImagePicker()"></div>
-      <div class="relative bg-white rounded-none md:rounded-xl shadow-2xl w-full md:max-w-3xl max-h-full md:max-h-[85vh] flex flex-col fade-in">
+      <div class="absolute inset-0 bg-black/50 backdrop-blur-[2px]" data-overlay-backdrop></div>
+      <div id="imagePickerPanel" class="relative bg-white rounded-none md:rounded-xl shadow-2xl w-full md:max-w-3xl max-h-full md:max-h-[85vh] flex flex-col fade-in">
         <div class="h-14 md:h-16 flex items-center justify-between px-4 md:px-6 border-b border-gray-200 flex-shrink-0">
           <div class="flex items-center gap-3 min-w-0">
             <div class="w-9 h-9 rounded-lg bg-primary-50 text-primary flex items-center justify-center flex-shrink-0"><i data-lucide="image" class="w-4 h-4"></i></div>
-            <div class="min-w-0"><div class="font-bold text-ink truncate">تغيير الصورة</div><div class="text-[11px] text-ink-quaternary truncate">اختر من المكتبة أو ارفع صورة جديدة</div></div>
+            <div class="min-w-0"><div id="imagePickerTitle" class="font-bold text-ink truncate">تغيير الصورة</div><div id="imagePickerSub" class="text-[11px] text-ink-quaternary truncate">اختر من المكتبة أو ارفع صورة جديدة</div></div>
           </div>
-          <button onclick="closeImagePicker()" class="touch-target w-11 h-11 md:w-9 md:h-9 rounded-lg hover:bg-gray-100 flex items-center justify-center text-ink-secondary flex-shrink-0" aria-label="إغلاق"><i data-lucide="x" class="w-5 h-5"></i></button>
+          <button onclick="closeImagePicker()" class="touch-target w-11 h-11 md:w-9 md:h-9 rounded-lg hover:bg-gray-100 flex items-center justify-center text-ink-secondary flex-shrink-0" aria-label="إغلاق منتقي الصور"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
         <div class="flex items-center gap-1 px-4 md:px-6 border-b border-gray-200 bg-white flex-shrink-0 overflow-x-auto">
           <button class="picker-tab active px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 border-primary text-primary" data-ptab="library">من المكتبة</button>
@@ -69,9 +69,36 @@ function openImagePicker(targetPath, currentUrl, onPick) {
       document.getElementById('pickerUpload').classList.toggle('hidden', tab.dataset.ptab !== 'upload');
     });
   });
+
+  const pickerRoot = document.getElementById('imagePickerModal');
+  if (pickerRoot) {
+    OverlayManager.open({
+      id: 'imagePickerModal',
+      type: 'dialog',
+      root: pickerRoot,
+      panel: document.getElementById('imagePickerPanel'),
+      labelledBy: 'imagePickerTitle',
+      describedBy: 'imagePickerSub',
+      initialFocus: '#pickerSearch',
+      dismissible: true,
+      closeOnBackdrop: true,
+      onClose: () => {
+        const el = document.getElementById('imagePickerModal');
+        if (el) el.remove();
+        _pickerTargetPath = null;
+        window.__pickerCurrentUrl = null;
+        window.__pickerFilter = '';
+        window.__pickerOnPick = null;
+      }
+    });
+  }
 }
 
 function closeImagePicker() {
+  if (window.OverlayManager && OverlayManager.isOpen('imagePickerModal')) {
+    OverlayManager.close('imagePickerModal');
+    return;
+  }
   const el = document.getElementById('imagePickerModal');
   if (el) el.remove();
   _pickerTargetPath = null;
@@ -96,7 +123,7 @@ function renderPickerLibrary() {
     return `<button type="button" onclick="pickFromLibrary('${escapeAttr(m.url)}')" class="group relative aspect-[4/3] rounded-lg border-2 ${isCurrent ? 'border-primary' : 'border-gray-200'} overflow-hidden bg-gray-100 hover:border-primary transition-all">
       ${imgTag(m.url, m.name, 'w-full h-full object-cover', m.alt?.ar || m.name)}
       ${isCurrent ? `<span class="absolute top-1.5 right-1.5 bg-primary text-white text-[10px] px-1.5 py-0.5 rounded font-bold z-10">الحالية</span>` : ''}
-      <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent p-2 z-10">
+      <div class="absolute inset-x-0 bottom-0 bg-black/75 p-2 z-10">
         <div class="text-[11px] text-white font-medium truncate">${escapeHtml(m.name)}</div>
       </div>
     </button>`;

@@ -12,11 +12,12 @@ tailwind.config = {
   theme: {
     extend: {
       colors: {
-        primary: { DEFAULT:'#1677ff', 50:'#e6f4ff', 100:'#bae0ff', 200:'#91caff', 300:'#69b1ff', 400:'#4096ff', 500:'#1677ff', 600:'#0958d9', 700:'#003eb3' },
-        success: { DEFAULT:'#52c41a', 50:'#f6ffed', 100:'#d9f7be' },
-        warning: { DEFAULT:'#faad14', 50:'#fffbe6', 100:'#fff1b8' },
-        error:   { DEFAULT:'#ff4d4f', 50:'#fff2f0', 100:'#ffccc7' },
-        ink: { DEFAULT:'#000000e0', secondary:'#000000a6', tertiary:'#00000073', quaternary:'#00000040' },
+        primary: { DEFAULT:'#0958d9', 50:'#e6f4ff', 100:'#bae0ff', 200:'#91caff', 300:'#69b1ff', 400:'#4096ff', 500:'#0958d9', 600:'#003eb3', 700:'#002c8c' },
+        success: { DEFAULT:'#237804', 50:'#f6ffed', 100:'#d9f7be' },
+        warning: { DEFAULT:'#874d00', 50:'#fffbe6', 100:'#fff1b8' },
+        error:   { DEFAULT:'#cf1322', 50:'#fff2f0', 100:'#ffccc7' },
+        ink: { DEFAULT:'#1f1f1f', secondary:'#595959', tertiary:'#666666', quaternary:'#6b6b6b' },
+        gray: { 300:'#8c8c8c', 400:'#6b6b6b' },
       },
       fontFamily: { sans: ['IBM Plex Sans Arabic','Tajawal','system-ui','sans-serif'] },
       fontSize: { base:['16.5px','1.65'], sm:['14.5px','1.55'], xs:['13px','1.5'] },
@@ -32,7 +33,7 @@ tailwind.config = {
 <body class="bg-[#f5f5f5] text-ink antialiased">
 
 <div id="app"></div>
-<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-lg text-sm font-medium shadow-lg bg-ink text-white opacity-0 pointer-events-none transition-all duration-300"></div>
+<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[200] px-4 py-2.5 rounded-lg text-sm font-medium shadow-lg bg-ink text-white opacity-0 pointer-events-none transition-all duration-300"></div>
 
 <!-- core -->
 <script src="assets/js/core/config.js"></script>
@@ -41,6 +42,7 @@ tailwind.config = {
 <script src="assets/js/lib/dom.js"></script>
 <script src="assets/js/lib/format.js"></script>
 <script src="assets/js/lib/toast.js"></script>
+<script src="assets/js/lib/overlay.js"></script>
 <script src="assets/js/lib/confirm.js"></script>
 <script src="assets/js/lib/placeholder.js"></script>
 <script src="assets/js/lib/status.js"></script>
@@ -60,6 +62,7 @@ tailwind.config = {
 <script src="assets/js/lib/mediaUsage.js"></script>
 <!-- components -->
 <script src="assets/js/components/ui.js"></script>
+<script src="assets/js/components/formFields.js"></script>
 <script src="assets/js/components/fields.js"></script>
 <script src="assets/js/components/imagePicker.js"></script>
 <script src="assets/js/components/seoEditor.js"></script>

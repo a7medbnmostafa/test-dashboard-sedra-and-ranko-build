@@ -13,18 +13,18 @@ function generatePlaceholderDataUrl(label, width, height) {
     <defs>
       <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stop-color="#e6f4ff"/>
-        <stop offset="1" stop-color="#bae0ff"/>
+        <stop offset="1" stop-color="#d9e9ff"/>
       </linearGradient>
     </defs>
     <rect width="100%" height="100%" fill="url(#g)"/>
-    <g fill="#1677ff" opacity="0.12">
+    <g fill="#0958d9" opacity="0.12">
       <circle cx="${w*0.15}" cy="${h*0.2}" r="${w*0.08}"/>
       <circle cx="${w*0.85}" cy="${h*0.8}" r="${w*0.12}"/>
       <circle cx="${w*0.7}" cy="${h*0.15}" r="${w*0.05}"/>
     </g>
     <g transform="translate(${w/2}, ${h/2})" text-anchor="middle" font-family="IBM Plex Sans Arabic, Tajawal, sans-serif">
-      <text y="-${h*0.02}" fill="#1677ff" font-size="${Math.max(24, Math.round(w/16))}" font-weight="700">${text}</text>
-      <text y="${h*0.08}" fill="#1677ff" opacity="0.65" font-size="${Math.max(13, Math.round(w/36))}" font-weight="500" letter-spacing="2">RANKO BUILD</text>
+      <text y="-${h*0.02}" fill="#0958d9" font-size="${Math.max(24, Math.round(w/16))}" font-weight="700">${text}</text>
+      <text y="${h*0.08}" fill="#003eb3" font-size="${Math.max(13, Math.round(w/36))}" font-weight="500" letter-spacing="2">RANKO BUILD</text>
     </g>
   </svg>`;
 

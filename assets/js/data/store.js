@@ -77,13 +77,13 @@ const storeSettings = {
 const productSchema = {
   desc: 'بيانات المنتج — المخزون يحدد التوفر (0 = نفدت الكمية)',
   fields: [
-    { key:'name', type:'text', label:'اسم المنتج', bilingual:true },
-    { key:'slug', type:'text', label:'الرابط (Slug)', tab:'settings' },
+    { key:'name', type:'text', label:'اسم المنتج', bilingual:true, required:true },
+    { key:'slug', type:'text', label:'الرابط (Slug)', tab:'settings', required:true },
     { key:'sku', type:'text', label:'SKU', tab:'settings' },
     { key:'shortDesc', type:'textarea', label:'وصف قصير', bilingual:true },
     { key:'fullDesc', type:'textarea', label:'وصف كامل', bilingual:true },
     { key:'categoryId', type:'select', label:'الفئة', tab:'settings', optionsFrom:'productCategories' },
-    { key:'price', type:'number', label:'السعر', tab:'settings' },
+    { key:'price', type:'number', label:'السعر', tab:'settings', required:true },
     { key:'compareAtPrice', type:'number', label:'سعر قبل الخصم', tab:'settings' },
     { key:'taxRate', type:'number', label:'نسبة الضريبة %', tab:'settings' },
     { key:'stock', type:'number', label:'المخزون (0 = نفدت الكمية)', tab:'settings' },
@@ -100,8 +100,8 @@ const productSchema = {
 const categorySchema = {
   desc: 'بيانات الفئة',
   fields: [
-    { key:'name', type:'text', label:'اسم الفئة', bilingual:true },
-    { key:'slug', type:'text', label:'الرابط (Slug)', tab:'settings' },
+    { key:'name', type:'text', label:'اسم الفئة', bilingual:true, required:true },
+    { key:'slug', type:'text', label:'الرابط (Slug)', tab:'settings', required:true },
     { key:'image', type:'image', label:'الصورة' },
     { key:'order', type:'number', label:'الترتيب', tab:'settings' },
   ],

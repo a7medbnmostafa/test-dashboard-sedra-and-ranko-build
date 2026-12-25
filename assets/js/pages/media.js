@@ -144,14 +144,14 @@ function openMediaEditor(mediaId) {
   if (document.getElementById('mediaDrawer')) return;
   document.body.insertAdjacentHTML('beforeend', `
     <div class="fixed inset-0 z-[70]" id="mediaDrawer">
-      <div class="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onclick="closeMediaEditor()"></div>
-      <div class="absolute inset-y-0 left-0 w-full max-w-full md:max-w-lg bg-white shadow-2xl flex flex-col fade-in">
+      <div class="absolute inset-0 bg-black/40 backdrop-blur-[2px]" data-overlay-backdrop></div>
+      <div id="mediaDrawerPanel" class="absolute inset-y-0 left-0 w-full max-w-full md:max-w-lg bg-white shadow-2xl flex flex-col fade-in">
         <div class="h-14 md:h-16 flex items-center justify-between px-4 md:px-6 border-b border-gray-200 flex-shrink-0">
           <div class="flex items-center gap-3">
             <div class="w-9 h-9 rounded-lg bg-primary-50 text-primary flex items-center justify-center"><i data-lucide="image" class="w-4 h-4"></i></div>
-            <div class="font-bold text-ink">${isEdit ? 'تعديل الوسائط' : 'إضافة وسائط'}</div>
+            <div id="mediaDrawerTitle" class="font-bold text-ink">${isEdit ? 'تعديل الوسائط' : 'إضافة وسائط'}</div>
           </div>
-          <button onclick="closeMediaEditor()" class="touch-target w-11 h-11 md:w-9 md:h-9 rounded-lg hover:bg-gray-100 flex items-center justify-center text-ink-secondary" aria-label="إغلاق"><i data-lucide="x" class="w-5 h-5"></i></button>
+          <button onclick="closeMediaEditor()" class="touch-target w-11 h-11 md:w-9 md:h-9 rounded-lg hover:bg-gray-100 flex items-center justify-center text-ink-secondary" aria-label="إغلاق محرر الوسائط"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
         <div class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
           <div>
@@ -182,11 +182,49 @@ function openMediaEditor(mediaId) {
       </div>
     </div>`);
   refreshIcons();
+
+  window.__mediaDrawerInitial = _mediaDrawerSnapshot();
+  OverlayManager.open({
+    id: 'mediaDrawer',
+    type: 'drawer',
+    root: document.getElementById('mediaDrawer'),
+    panel: document.getElementById('mediaDrawerPanel'),
+    labelledBy: 'mediaDrawerTitle',
+    initialFocus: '#mediaName',
+    isDirty: () => window.__mediaDrawerInitial !== undefined && _mediaDrawerSnapshot() !== window.__mediaDrawerInitial,
+    dismissible: true,
+    closeOnBackdrop: true,
+    unsaved: {
+      title: 'توجد تغييرات غير محفوظة',
+      message: 'هل تريد إغلاق محرر الوسائط وفقدان التعديلات غير المحفوظة؟',
+      confirmLabel: 'إغلاق بدون حفظ',
+      cancelLabel: 'متابعة التعديل'
+    },
+    onClose: () => {
+      const el = document.getElementById('mediaDrawer');
+      if (el) el.remove();
+      window.__mediaDrawerInitial = null;
+    }
+  });
+}
+
+function _mediaDrawerSnapshot() {
+  const val = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+  return JSON.stringify([val('mediaName'), val('mediaUrl'), val('mediaSize'), val('mediaAltAr'), val('mediaAltEn')]);
 }
 
 function openAddMedia() { openMediaEditor(''); }
 function editMedia(mediaId) { openMediaEditor(mediaId); }
-function closeMediaEditor() { const el = document.getElementById('mediaDrawer'); if (el) el.remove(); }
+function closeMediaEditor(force = false) {
+  if (window.OverlayManager && OverlayManager.isOpen('mediaDrawer')) {
+    if (force) OverlayManager.close('mediaDrawer');
+    else OverlayManager.requestClose('mediaDrawer');
+    return;
+  }
+  const el = document.getElementById('mediaDrawer');
+  if (el) el.remove();
+  window.__mediaDrawerInitial = null;
+}
 
 function saveMedia(mediaId) {
   const data = {
@@ -206,7 +244,7 @@ function saveMedia(mediaId) {
     logChange('الوسائط', data.name, 'إضافة وسائط', '', '');
   }
   saveAll();
-  closeMediaEditor();
+  closeMediaEditor(true);
   showToast(mediaId ? `تم تعديل «${data.name}»` : `تمت إضافة «${data.name}»`, { actionLabel: 'عرض', onAction: () => navigate('/media') });
   rerenderMedia();
 }

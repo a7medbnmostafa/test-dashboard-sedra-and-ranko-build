@@ -4,76 +4,212 @@
    ممنوع إضافة/حذف صور.
 ========================================================= */
 
+function _fdId(dataPath) {
+  return 'f-' + String(dataPath).replace(/[^a-zA-Z0-9_-]/g, '-');
+}
+
+function _fieldAttrs(field, dataPath, lang, hasError, describedBy) {
+  const attrs = [
+    `id="${_fdId(dataPath)}"`,
+    `data-path="${escapeAttr(dataPath)}"`,
+    `class="field-input${field.type === 'textarea' ? (field.rows && field.rows >= 8 ? ' field-input-lg' : '') : ''}"`,
+    hasError ? 'aria-invalid="true"' : '',
+    describedBy ? `aria-describedby="${describedBy}"` : '',
+    field.required ? 'required' : '',
+  ];
+  if (field.placeholder) attrs.push(`placeholder="${escapeAttr(field.placeholder)}"`);
+  if (field.maxLength) attrs.push(`maxlength="${field.maxLength}"`);
+  return attrs.filter(Boolean).join(' ');
+}
+
+function _fieldHelpAndError(field, errorKey) {
+  const err = (DrawerState.errors || {})[errorKey] || '';
+  const helpId = 'h-' + String(errorKey).replace(/[^a-zA-Z0-9_-]/g, '-');
+  const errId = 'e-' + String(errorKey).replace(/[^a-zA-Z0-9_-]/g, '-');
+  const help = field.help ? `<div class="field-help" id="${helpId}"><i data-lucide="info" class="w-3.5 h-3.5 flex-shrink-0 mt-0.5"></i><span>${escapeHtml(field.help)}</span></div>` : '';
+  const errHtml = err ? `<div class="field-error" id="${errId}" role="alert"><i data-lucide="alert-circle" class="w-3.5 h-3.5 flex-shrink-0 mt-0.5"></i><span>${escapeHtml(err)}</span></div>` : '';
+  return { err, help, errHtml, helpId, errId, describedBy: [field.help ? helpId : '', err ? errId : ''].filter(Boolean).join(' ') || null };
+}
+
+function _fieldLabel(field, dataPath, lang, badge, opts) {
+  const o = opts || {};
+  const label = o.labelOverride || field.label;
+  const req = field.required
+    ? `<span class="field-required" aria-hidden="true">*</span><span class="sr-only">(حقل مطلوب)</span>`
+    : (o.showOptional ? `<span class="field-optional">اختياري</span>` : '');
+  return `<label class="field-label" for="${_fdId(dataPath)}">${escapeHtml(label)} ${req} ${badge}</label>`;
+}
+
+function _bilingualBadge(lang, field) {
+  if (field.tab === 'settings') return '';
+  return field.bilingual
+    ? `<span class="field-tag ${lang === 'ar' ? 'field-tag-ar' : 'field-tag-en'}">${lang === 'ar' ? 'ع' : 'EN'}</span>`
+    : `<span class="field-tag field-tag-shared">مشترك</span>`;
+}
+
+function _renderControl(field, dataPath, displayVal, lang, opts) {
+  const o = opts || {};
+  const { describedBy, hasError } = o;
+  const a = _fieldAttrs(field, dataPath, lang, hasError, describedBy);
+  if (field.type === 'text') {
+    const type = field.inputType || 'text';
+    return `<input type="${type}" ${a} value="${escapeAttr(displayVal)}" autocomplete="off"${field.inputMode ? ` inputmode="${field.inputMode}"` : ''}${field.maxLength ? ` data-maxlength="${field.maxLength}"` : ''}>`;
+  }
+  if (field.type === 'textarea') {
+    const dir = lang === 'en' ? ' dir="ltr"' : '';
+    return `<textarea ${a} rows="${field.rows || 3}"${dir}>${escapeHtml(displayVal)}</textarea>`;
+  }
+  if (field.type === 'link') {
+    return `<div class="relative"><span class="absolute right-3 top-1/2 -translate-y-1/2 text-ink-quaternary pointer-events-none"><i data-lucide="link" class="w-3.5 h-3.5"></i></span><input type="text" ${a.replace('class="field-input', 'class="field-input pr-9')} dir="ltr" value="${escapeAttr(displayVal)}" inputmode="url" autocomplete="off" placeholder="${escapeAttr(field.placeholder || 'https://...')}"></div>`;
+  }
+  if (field.type === 'number') {
+    return `<input type="number" ${a} value="${escapeAttr(displayVal)}"${field.min !== undefined ? ` min="${field.min}"` : ''}${field.max !== undefined ? ` max="${field.max}"` : ''} step="${field.step || 1}" inputmode="decimal">`;
+  }
+  if (field.type === 'icon') {
+    const iconName = String(displayVal || '').trim();
+    return `<div class="flex items-center gap-2">
+      <span class="w-11 h-11 md:w-[42px] md:h-[42px] rounded-lg border border-gray-200 bg-gray-50 text-ink-secondary flex items-center justify-center flex-shrink-0" aria-hidden="true"><i data-lucide="${iconName || 'circle-help'}" class="w-5 h-5"></i></span>
+      <input type="text" ${a} dir="ltr" value="${escapeAttr(displayVal)}" spellcheck="false" style="font-family:ui-monospace,monospace">
+    </div>`;
+  }
+  if (field.type === 'boolean') {
+    return `<label class="flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 min-h-[44px] cursor-pointer">
+      <input type="checkbox" id="${_fdId(dataPath)}" data-path="${escapeAttr(dataPath)}" ${displayVal ? 'checked' : ''} class="w-5 h-5 accent-primary cursor-pointer"${describedBy ? ` aria-describedby="${describedBy}"` : ''}>
+      <span class="text-sm text-ink">${escapeHtml(field.onLabel || field.label || 'مفعّل')}</span>
+    </label>`;
+  }
+  if (field.type === 'select') {
+    let options = field.options;
+    if (field.optionsFrom === 'productCategories') {
+      options = (typeof productCategories !== 'undefined' ? productCategories : []).map(c => ({ value: c.id, label: c.name?.ar || c.id }));
+    }
+    options = options || [];
+    const selVal = displayVal === null || displayVal === undefined ? '' : String(displayVal);
+    return `<select ${a}>${options.map(op => `<option value="${escapeAttr(op.value)}" ${selVal === String(op.value) ? 'selected' : ''}>${escapeHtml(op.label)}</option>`).join('')}</select>`;
+  }
+  return '';
+}
+
 function renderField(field, block, path) {
   const lang = DrawerState.current.tab === 'en' ? 'en' : 'ar';
   const value = getByPath(block.data, path);
-  const dataPath = `data.${path}` + (field.bilingual ? `.${lang}` : '');
-  let badge = '';
-  if (field.tab !== 'settings') {
-    badge = field.bilingual
-      ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-primary-50 text-primary font-medium">${lang === 'ar' ? 'ع' : 'EN'}</span>`
-      : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-ink-tertiary font-medium">مشترك</span>`;
+  const isSettings = field.tab === 'settings';
+
+  /* Settings-tab bilingual fields: render AR + EN side by side (fixes unreachable EN copy) */
+  if (isSettings && field.bilingual && (field.type === 'text' || field.type === 'textarea' || field.type === 'link')) {
+    const pair = renderBilingualPair(field, block, path);
+    return `<div class="mb-4">${pair}</div>`;
   }
-  const labelHtml = `<div class="flex items-center gap-2 text-sm font-medium text-ink mb-1.5">${field.label} ${badge}</div>`;
+
+  const dataPath = `data.${path}` + (field.bilingual ? `.${lang}` : '');
   const displayVal = field.bilingual ? (value?.[lang] ?? '') : (value ?? '');
+  const errKey = path + (field.bilingual ? `.${lang}` : '');
+  const fe = _fieldHelpAndError(field, errKey);
+  const badge = _bilingualBadge(lang, field);
+  const labelHtml = field.type === 'boolean' ? '' : _fieldLabel(field, dataPath, lang, badge);
+
   let control = '';
-
-  if (field.type === 'text') control = `<input type="text" data-path="${dataPath}" value="${escapeAttr(displayVal)}" class="w-full h-11 md:h-9 px-3 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary-100">`;
-  else if (field.type === 'textarea') control = `<textarea data-path="${dataPath}" rows="3" class="w-full px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary-100 resize-y">${escapeHtml(displayVal)}</textarea>`;
-  else if (field.type === 'link') control = `<div class="relative"><span class="absolute right-3 top-1/2 -translate-y-1/2 text-ink-quaternary"><i data-lucide="link" class="w-3.5 h-3.5"></i></span><input type="text" data-path="${dataPath}" value="${escapeAttr(displayVal)}" dir="ltr" class="w-full h-11 md:h-9 pr-9 pl-3 rounded-lg border border-gray-300 bg-white text-sm text-left focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary-100" placeholder="https://..."></div>`;
-  else if (field.type === 'number') control = `<input type="number" data-path="${dataPath}" value="${escapeAttr(displayVal)}" class="w-full h-11 md:h-9 px-3 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary-100">`;
-  else if (field.type === 'icon') control = `<input type="text" data-path="${dataPath}" value="${escapeAttr(displayVal)}" dir="ltr" class="w-full h-11 md:h-9 px-3 rounded-lg border border-gray-300 bg-white text-sm text-left font-mono focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary-100" placeholder="IconName">`;
-
-  /* ===== SELECT (جديد) ===== */
+  if (field.type === 'repeat') control = `<div class="space-y-3">${renderRepeat(field, block, path)}</div>`;
+  else if (field.type === 'reference') control = renderReference(field, block, path);
+  else if (field.type === 'projectTabs') control = renderProjectTabs(field, block, path);
+  else if (field.type === 'imageList') control = renderImageList(block, path);
+  else if (field.type === 'image') control = renderImageField(dataPath, displayVal, field, fe.describedBy, fe.err) + fe.errHtml;
   else if (field.type === 'select') {
     let options = field.options;
     if (field.optionsFrom === 'productCategories') {
-      options = (typeof productCategories !== 'undefined' ? productCategories : []).map(c => ({
-        value: c.id,
-        label: c.name?.ar || c.id,
-      }));
+      options = (typeof productCategories !== 'undefined' ? productCategories : []).map(c => ({ value: c.id, label: c.name?.ar || c.id }));
     }
     options = options || [];
-    const selVal = field.bilingual ? (value?.[lang] ?? '') : (value ?? '');
-    control = `<select data-path="${dataPath}" class="w-full h-11 md:h-9 px-3 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary-100">${options.map(o => `<option value="${escapeAttr(o.value)}" ${selVal === o.value ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}</select>`;
+    const selVal = displayVal === null || displayVal === undefined ? '' : String(displayVal);
+    const placeholderOpt = field.placeholder ? `<option value="" ${selVal === '' ? 'selected' : ''} disabled>${escapeHtml(field.placeholder)}</option>` : '';
+    control = `<select ${_fieldAttrs(field, dataPath, lang, !!fe.err, fe.describedBy)}>${placeholderOpt}${options.map(o => `<option value="${escapeAttr(o.value)}" ${selVal === String(o.value) ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}</select>` + fe.errHtml;
+  } else if (field.type === 'boolean') {
+    control = _renderControl(field, dataPath, displayVal, lang, { describedBy: fe.describedBy, hasError: !!fe.err }) + fe.errHtml;
+  } else {
+    control = _renderControl(field, dataPath, displayVal, lang, { describedBy: fe.describedBy, hasError: !!fe.err }) + fe.errHtml;
   }
 
-  else if (field.type === 'image') control = renderImageField(dataPath, displayVal);
-  else if (field.type === 'imageList') control = renderImageList(block, path);
-  else if (field.type === 'repeat') control = `<div class="space-y-3">${renderRepeat(field, block, path)}</div>`;
-  else if (field.type === 'reference') control = renderReference(field, block, path);
-  else if (field.type === 'projectTabs') control = renderProjectTabs(field, block, path);
-
-  return `<div class="mb-4">${labelHtml}${control}</div>`;
+  return `<div class="mb-4" data-field-key="${escapeAttr(path)}">${labelHtml}${control}${fe.help}</div>`;
 }
 
-/* ---- صورة واحدة: عرض + زر «تغيير الصورة» فقط ---- */
-function renderImageField(dataPath, val) {
-  return `<div class="flex items-center gap-3">
-    <div class="w-20 h-20 rounded-lg border border-dashed border-gray-300 bg-gray-50 flex items-center justify-center overflow-hidden flex-shrink-0">
-      ${val ? imgTag(val, '', 'w-full h-full object-cover') : `<i data-lucide="image" class="w-6 h-6 text-gray-400"></i>`}
-    </div>
-    <div class="flex-1 min-w-0 space-y-2">
-      <input type="text" data-path="${dataPath}" value="${escapeAttr(val || '')}" dir="ltr" class="w-full h-11 md:h-9 px-3 rounded-lg border border-gray-300 bg-white text-sm text-left focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary-100" placeholder="assets/img/...">
-      <button type="button" onclick="openImagePicker('${dataPath}', '${escapeAttr(val || '')}')" class="touch-target h-11 md:h-9 px-3 rounded-lg border border-gray-300 bg-white text-xs font-medium text-ink-secondary hover:border-primary hover:text-primary flex items-center gap-1.5"><i data-lucide="image" class="w-3.5 h-3.5"></i> تغيير الصورة</button>
+/* Bilingual pair used for settings-tab bilingual fields */
+function renderBilingualPair(field, block, path) {
+  const value = getByPath(block.data, path);
+  const errBase = path;
+  const cols = ['ar', 'en'].map(lang => {
+    const dp = `data.${path}.${lang}`;
+    const val = typeof value === 'string' ? (lang === 'ar' ? value : '') : (value?.[lang] ?? '');
+    const errKey = `${errBase}.${lang}`;
+    const fe = _fieldHelpAndError(field, errKey);
+    const badge = `<span class="field-tag ${lang === 'ar' ? 'field-tag-ar' : 'field-tag-en'}">${lang === 'ar' ? 'ع' : 'EN'}</span>`;
+    const label = `<label class="field-label" for="${_fdId(dp)}">${escapeHtml(field.label)} ${badge}${field.required && lang === 'ar' ? ' <span class="field-required" aria-hidden="true">*</span>' : ''}</label>`;
+    let ctrl;
+    if (field.type === 'textarea') {
+      ctrl = `<textarea ${_fieldAttrs(field, dp, lang, !!fe.err, fe.describedBy)} rows="${field.rows || 2}"${lang === 'en' ? ' dir="ltr"' : ''}>${escapeHtml(val)}</textarea>`;
+    } else if (field.type === 'link') {
+      ctrl = `<input type="text" ${_fieldAttrs(field, dp, lang, !!fe.err, fe.describedBy)} dir="ltr" value="${escapeAttr(val)}" inputmode="url">`;
+    } else {
+      ctrl = `<input type="text" ${_fieldAttrs(field, dp, lang, !!fe.err, fe.describedBy)}${lang === 'en' ? ' dir="ltr"' : ''} value="${escapeAttr(val)}">`;
+    }
+    return `<div class="min-w-0">${label}${ctrl}${fe.errHtml}</div>`;
+  }).join('');
+  const helpId = 'h-' + String(path).replace(/[^a-zA-Z0-9_-]/g, '-');
+  const help = field.help ? `<div class="field-help" id="${helpId}"><i data-lucide="info" class="w-3.5 h-3.5 flex-shrink-0 mt-0.5"></i><span>${escapeHtml(field.help)}</span></div>` : '';
+  return `<div class="mb-1" data-field-key="${escapeAttr(path)}">
+    <div class="field-label !mb-2">${escapeHtml(field.label)} <span class="field-tag field-tag-shared">عربي / English</span>${field.required ? '<span class="field-required" aria-hidden="true">*</span>' : ''}</div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">${cols}</div>
+    ${help}
+  </div>`;
+}
+
+/* ---- صورة واحدة: عرض + اختيار/تغيير + إزالة ---- */
+function renderImageField(dataPath, val, field, describedBy, err) {
+  const f = field || {};
+  return `<div class="rounded-xl border ${err ? 'border-error' : 'border-gray-200'} bg-gray-50/60 p-3">
+    <div class="flex items-start gap-3">
+      <div class="w-24 h-24 rounded-lg border border-dashed border-gray-300 bg-white flex items-center justify-center overflow-hidden flex-shrink-0">
+        ${val ? imgTag(val, '', 'w-full h-full object-cover') : `<div class="text-center text-ink-tertiary"><i data-lucide="image" class="w-6 h-6 mx-auto mb-1"></i><span class="text-[10px]">لا توجد صورة</span></div>`}
+      </div>
+      <div class="flex-1 min-w-0 space-y-2">
+        <label class="sr-only" for="${_fdId(dataPath)}">${escapeHtml(f.label || 'مسار الصورة')}</label>
+        <input type="text" id="${_fdId(dataPath)}" data-path="${escapeAttr(dataPath)}" value="${escapeAttr(val || '')}" dir="ltr" class="field-input" placeholder="${escapeAttr(f.placeholder || 'assets/img/...')}"${describedBy ? ` aria-describedby="${describedBy}"` : ''}${err ? ' aria-invalid="true"' : ''}>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="openImagePicker('${escapeAttr(dataPath)}', '${escapeAttr(val || '')}')" class="touch-target h-11 md:h-9 px-3 rounded-lg border border-gray-300 bg-white text-xs font-medium text-ink-secondary hover:border-primary hover:text-primary flex items-center gap-1.5"><i data-lucide="image" class="w-3.5 h-3.5"></i> ${val ? 'تغيير الصورة' : 'اختيار صورة'}</button>
+          ${val ? `<button type="button" onclick="clearDrawerImage('${escapeAttr(dataPath)}')" class="touch-target h-11 md:h-9 px-3 rounded-lg border border-gray-300 bg-white text-xs font-medium text-error hover:bg-error-50 flex items-center gap-1.5"><i data-lucide="x" class="w-3.5 h-3.5"></i> إزالة</button>` : ''}
+        </div>
+      </div>
     </div>
   </div>`;
+}
+
+function clearDrawerImage(dataPath) {
+  const block = DrawerState.blocksRef?.find(b => b.id === DrawerState.current.blockId);
+  if (!block) return;
+  setByPath(block, dataPath, '');
+  DrawerState.dirty = true;
+  scheduleSave();
+  renderEditorDrawer();
 }
 
 /* ---- قائمة صور: خانات ثابتة — كل واحدة «تغيير الصورة» فقط ---- */
 function renderImageList(block, path) {
   const items = getByPath(block.data, path) || [];
   const lang = DrawerState.current.tab === 'en' ? 'en' : 'ar';
+  if (!items.length) {
+    return `<div class="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-4 text-center text-xs text-ink-tertiary">لا توجد صور. ${DrawerState.isSingleMode ? '' : 'أضف عنصراً أولاً.'}</div>`;
+  }
   return `<div class="space-y-3">
     ${items.map((item, i) => `
       <div class="flex items-start gap-3 rounded-lg border border-gray-200 p-3 bg-gray-50/60">
         <div class="w-16 h-16 rounded-lg border border-dashed border-gray-300 bg-white flex items-center justify-center overflow-hidden flex-shrink-0">
-          ${item.url ? imgTag(item.url, '', 'w-full h-full object-cover') : `<i data-lucide="image" class="w-5 h-5 text-gray-400"></i>`}
+          ${item.url ? imgTag(item.url, '', 'w-full h-full object-cover') : `<i data-lucide="image" class="w-5 h-5 text-ink-tertiary"></i>`}
         </div>
         <div class="flex-1 min-w-0 space-y-2">
-          <div class="text-[11px] font-bold text-ink-tertiary">صورة ${i + 1}</div>
-          <input type="text" data-path="data.${path}.${i}.url" value="${escapeAttr(item.url || '')}" dir="ltr" class="w-full h-11 md:h-8 px-2.5 rounded-lg border border-gray-300 bg-white text-xs text-left" placeholder="assets/img/...">
-          <input type="text" data-path="data.${path}.${i}.alt.${lang}" value="${escapeAttr(item.alt?.[lang] || '')}" class="w-full h-11 md:h-8 px-2.5 rounded-lg border border-gray-300 bg-white text-xs" placeholder="نص بديل (${lang === 'ar' ? 'عربي' : 'English'})">
+          <div class="text-[11px] font-bold text-ink-tertiary">صورة ${i + 1}${i === 0 ? ' — الرئيسية' : ''}</div>
+          <label class="sr-only" for="img-${i}-url">رابط الصورة ${i + 1}</label>
+          <input id="img-${i}-url" type="text" data-path="data.${path}.${i}.url" value="${escapeAttr(item.url || '')}" dir="ltr" class="field-input !min-h-[36px] md:!min-h-[34px] !text-xs !py-1.5" placeholder="assets/img/...">
+          <label class="sr-only" for="img-${i}-alt">النص البديل ${i + 1}</label>
+          <input id="img-${i}-alt" type="text" data-path="data.${path}.${i}.alt.${lang}" value="${escapeAttr(item.alt?.[lang] || '')}" class="field-input !min-h-[36px] md:!min-h-[34px] !text-xs !py-1.5" placeholder="نص بديل (${lang === 'ar' ? 'عربي' : 'English'})">
           <button type="button" onclick="openImagePicker('data.${path}.${i}.url', '${escapeAttr(item.url || '')}')" class="touch-target h-11 md:h-9 px-3 rounded-lg border border-gray-300 bg-white text-xs font-medium text-ink-secondary hover:border-primary hover:text-primary flex items-center gap-1.5"><i data-lucide="image" class="w-3.5 h-3.5"></i> تغيير الصورة</button>
         </div>
       </div>`).join('')}

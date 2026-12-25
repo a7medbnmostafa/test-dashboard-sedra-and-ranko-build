@@ -1,12 +1,52 @@
+window.__routeGuard = null;
+let _lastRenderedHash = null;
+
 function navigate(route) {
   if (location.hash === '#' + route) { if (window.onRoute) window.onRoute(); return; }
   location.hash = route;
 }
 
 function onRoute() {
-  const hash = location.hash.slice(1) || '/overview';
+  const rawHash = location.hash.slice(1) || '/overview';
+  const guard = window.__routeGuard;
+  /* Dirty-state protection for pages with unsaved changes (create pages / settings) */
+  if (guard && guard.active && guard.fromHash && _lastRenderedHash === guard.fromHash && rawHash !== guard.fromHash) {
+    let isDirty = true;
+    try { if (typeof guard.isDirty === 'function') isDirty = !!guard.isDirty(); } catch (_) { isDirty = true; }
+    if (isDirty) {
+      if (guard._checking) return;
+      guard._checking = true;
+      const finish = ok => {
+        guard._checking = false;
+        if (ok) {
+          window.__routeGuard = null;
+          _lastRenderedHash = null;
+          onRoute();
+        } else {
+          try { history.replaceState(null, '', '#' + guard.fromHash); } catch (_) { location.hash = guard.fromHash; }
+        }
+      };
+      let res;
+      try {
+        res = typeof guard.confirm === 'function'
+          ? guard.confirm()
+          : confirmDialog({
+              title: 'توجد تغييرات غير محفوظة',
+              message: 'هل تريد مغادرة الصفحة وفقدان التعديلات غير المحفوظة؟',
+              confirmLabel: 'مغادرة بدون حفظ',
+              cancelLabel: 'متابعة التعديل',
+              danger: true,
+            });
+      } catch (_) { res = false; }
+      Promise.resolve(res).then(finish, () => finish(false));
+      return;
+    }
+    window.__routeGuard = null;
+  }
+
+  const hash = rawHash;
   const route = hash.split('?')[0];
-  if (!isLoggedIn() && route !== '/login') { location.hash = '/login'; return; }
+  if (!isLoggedIn() && route !== '/login') { window.__routeGuard = null; location.hash = '/login'; return; }
   if (isLoggedIn() && route === '/login') { location.hash = '/overview'; return; }
 
   // Parse base + sub-route
@@ -16,6 +56,7 @@ function onRoute() {
 
   state.route = baseRoute;
   state.subId = subId;
+  _lastRenderedHash = rawHash;
 
   const app = document.getElementById('app');
   if (baseRoute === '/login') { app.innerHTML = Pages.login(); refreshIcons(); return; }

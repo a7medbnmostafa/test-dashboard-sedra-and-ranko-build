@@ -98,7 +98,7 @@ function renderStoreOrdersTable() {
                   <td class="hidden lg:table-cell">${ps ? renderStatusBadge(ps) : ''}</td>
                   <td class="hidden lg:table-cell text-xs text-ink-quaternary whitespace-nowrap">${formatDateTime(o.createdAt)}</td>
                   <td><div class="flex items-center gap-1.5">
-                    <button onclick="openStoreOrderDrawer('${o.id}')" class="w-9 h-9 rounded-lg border border-gray-200 bg-white text-ink-tertiary hover:border-primary hover:text-primary flex items-center justify-center" aria-label="عرض"><i data-lucide="eye" class="w-4 h-4"></i></button>
+                    <button onclick="openStoreOrderDrawer('${o.id}')" class="touch-target w-9 h-9 rounded-lg border border-gray-200 bg-white text-ink-tertiary hover:border-primary hover:text-primary flex items-center justify-center" aria-label="عرض"><i data-lucide="eye" class="w-4 h-4"></i></button>
                   </div></td>
                 </tr>`;
               }).join('')}
@@ -146,6 +146,7 @@ async function changeStoreOrderStatus(orderId, newStatusId) {
 }
 
 function openStoreOrderDrawer(orderId) {
+  if (window.OverlayManager && OverlayManager.isOpen('storeOrderDrawer')) return;
   const o = storeOrders.find(x => x.id === orderId);
   if (!o) return;
   const st = leadStatuses.find(s => s.id === o.status);
@@ -153,17 +154,17 @@ function openStoreOrderDrawer(orderId) {
 
   document.body.insertAdjacentHTML('beforeend', `
     <div class="fixed inset-0 z-50" id="storeOrderDrawer">
-      <div class="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onclick="closeStoreOrderDrawer()"></div>
-      <div class="absolute inset-y-0 left-0 w-full max-w-full md:max-w-xl bg-white shadow-2xl flex flex-col fade-in">
+      <div class="absolute inset-0 bg-black/40 backdrop-blur-[2px]" data-overlay-backdrop></div>
+      <div id="storeOrderPanel" class="absolute inset-y-0 left-0 w-full max-w-full md:max-w-xl bg-white shadow-2xl flex flex-col fade-in">
         <div class="h-14 md:h-16 flex items-center justify-between px-4 md:px-6 border-b border-gray-200 flex-shrink-0">
           <div class="min-w-0">
-            <div class="font-bold text-ink truncate">تفاصيل الطلب</div>
+            <div id="storeOrderTitle" class="font-bold text-ink truncate">تفاصيل الطلب</div>
             <div class="flex items-center gap-2 mt-0.5">
               <span class="text-xs text-ink-quaternary font-mono whitespace-nowrap">${escapeHtml(o.orderNumber || o.id)}</span>
               <button onclick="copyOrderNumber('${escapeAttr(o.orderNumber || o.id)}')" class="text-[10px] text-primary hover:underline flex items-center gap-0.5" aria-label="نسخ"><i data-lucide="copy" class="w-3 h-3"></i> نسخ</button>
             </div>
           </div>
-          <button onclick="closeStoreOrderDrawer()" class="touch-target w-11 h-11 md:w-9 md:h-9 rounded-lg hover:bg-gray-100 flex items-center justify-center text-ink-secondary" aria-label="إغلاق"><i data-lucide="x" class="w-5 h-5"></i></button>
+          <button onclick="closeStoreOrderDrawer()" class="touch-target w-11 h-11 md:w-9 md:h-9 rounded-lg hover:bg-gray-100 flex items-center justify-center text-ink-secondary" aria-label="إغلاق تفاصيل طلب المتجر"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
         <div class="flex-1 overflow-y-auto p-4 md:p-6 space-y-5">
           <div class="flex items-center gap-2 flex-wrap">
@@ -239,9 +240,48 @@ function openStoreOrderDrawer(orderId) {
       </div>
     </div>`);
   refreshIcons();
+
+  window.__storeOrderInitial = { status: o.status, notes: o.notes || '' };
+  OverlayManager.open({
+    id: 'storeOrderDrawer',
+    type: 'drawer',
+    root: document.getElementById('storeOrderDrawer'),
+    panel: document.getElementById('storeOrderPanel'),
+    labelledBy: 'storeOrderTitle',
+    initialFocus: '#storeOrderStatusSel',
+    isDirty: () => {
+      const sel = document.getElementById('storeOrderStatusSel');
+      const notes = document.getElementById('storeOrderNotes');
+      const init = window.__storeOrderInitial;
+      if (!sel || !notes || !init) return false;
+      return sel.value !== init.status || notes.value !== init.notes;
+    },
+    dismissible: true,
+    closeOnBackdrop: true,
+    unsaved: {
+      title: 'توجد تغييرات غير محفوظة',
+      message: 'هل تريد إغلاق تفاصيل الطلب وفقدان التعديلات غير المحفوظة؟',
+      confirmLabel: 'إغلاق بدون حفظ',
+      cancelLabel: 'متابعة التعديل'
+    },
+    onClose: () => {
+      const el = document.getElementById('storeOrderDrawer');
+      if (el) el.remove();
+      window.__storeOrderInitial = null;
+    }
+  });
 }
 
-function closeStoreOrderDrawer() { const el = document.getElementById('storeOrderDrawer'); if (el) el.remove(); }
+function closeStoreOrderDrawer(force = false) {
+  if (window.OverlayManager && OverlayManager.isOpen('storeOrderDrawer')) {
+    if (force) OverlayManager.close('storeOrderDrawer');
+    else OverlayManager.requestClose('storeOrderDrawer');
+    return;
+  }
+  const el = document.getElementById('storeOrderDrawer');
+  if (el) el.remove();
+  window.__storeOrderInitial = null;
+}
 
 function saveStoreOrderChanges(orderId) {
   const o = storeOrders.find(x => x.id === orderId);
@@ -255,7 +295,7 @@ function saveStoreOrderChanges(orderId) {
   }
   o.notes = newNotes;
   saveAll();
-  closeStoreOrderDrawer();
+  closeStoreOrderDrawer(true);
   showToast('تم حفظ الطلب', { actionLabel:'عرض', onAction: () => navigate('/store-orders') });
   rerenderStoreOrders();
 }

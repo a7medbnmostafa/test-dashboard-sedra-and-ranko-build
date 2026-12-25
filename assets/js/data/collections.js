@@ -132,9 +132,9 @@ const collectionSchemas = {
   services: {
     desc: 'عنوان، وصف، صورة، أيقونة، slug، ترتيب، منشور، SEO',
     fields: [
-      { key:'title', type:'text', label:'العنوان', bilingual:true },
-      { key:'slug', type:'text', label:'الرابط (Slug)', tab:'settings' },
-      { key:'description', type:'textarea', label:'الوصف', bilingual:true },
+      { key:'title', type:'text', label:'العنوان', bilingual:true, required:true },
+      { key:'slug', type:'text', label:'الرابط (Slug)', tab:'settings', required:true },
+      { key:'description', type:'textarea', label:'الوصف', bilingual:true, required:true },
       { key:'image', type:'image', label:'الصورة' },
       { key:'icon', type:'icon', label:'الأيقونة (Lucide name)', tab:'settings' },
       { key:'order', type:'number', label:'الترتيب', tab:'settings' },
@@ -146,10 +146,10 @@ const collectionSchemas = {
   projects: {
     desc: 'عنوان، عنوان فرعي، قطاع، صورة، ترتيب، منشور، SEO',
     fields: [
-      { key:'title', type:'text', label:'العنوان', bilingual:true },
+      { key:'title', type:'text', label:'العنوان', bilingual:true, required:true },
       { key:'subtitle', type:'text', label:'العنوان الفرعي', bilingual:true },
       { key:'sector', type:'text', label:'القطاع (medical/residential/commercial)', tab:'settings' },
-      { key:'description', type:'textarea', label:'الوصف', bilingual:true },
+      { key:'description', type:'textarea', label:'الوصف', bilingual:true, required:true },
       { key:'image', type:'image', label:'الصورة' },
       { key:'order', type:'number', label:'الترتيب', tab:'settings' },
       { key:'seo.title', type:'text', label:'SEO — عنوان', bilingual:true, tab:'settings' },
@@ -160,7 +160,7 @@ const collectionSchemas = {
   brands: {
     desc: 'عنوان، لوجو، رابط الموقع، ترتيب',
     fields: [
-      { key:'title', type:'text', label:'العنوان', bilingual:true },
+      { key:'title', type:'text', label:'العنوان', bilingual:true, required:true },
       { key:'logo', type:'image', label:'اللوجو' },
       { key:'website', type:'link', label:'رابط الموقع', tab:'settings' },
       { key:'order', type:'number', label:'الترتيب', tab:'settings' },
@@ -169,10 +169,10 @@ const collectionSchemas = {
   testimonials: {
     desc: 'اسم، وظيفة، وسم الخدمة، نص الشهادة، ترتيب',
     fields: [
-      { key:'name', type:'text', label:'الاسم', bilingual:true },
+      { key:'name', type:'text', label:'الاسم', bilingual:true, required:true },
       { key:'role', type:'text', label:'الوظيفة', bilingual:true },
       { key:'serviceTag', type:'text', label:'وسم الخدمة', bilingual:true },
-      { key:'quote', type:'textarea', label:'نص الشهادة', bilingual:true },
+      { key:'quote', type:'textarea', label:'نص الشهادة', bilingual:true, required:true },
       { key:'order', type:'number', label:'الترتيب', tab:'settings' },
     ],
   },

@@ -25,7 +25,7 @@ function renderSidebarContent() {
           if (!meta) return '';
           const active = state.route === r;
           const badge = r === '/leads' ? (newLeadsCount || null) : (meta.badge || null);
-          return `<a href="#${r}" onclick="closeMobileSidebar()" title="${escapeAttr(meta.title)}" class="sb-link touch-target flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${active ? 'bg-primary-50 text-primary font-medium' : 'text-ink-secondary hover:bg-gray-50'}">
+          return `<a href="#${r}" ${active ? 'aria-current="page"' : ''} onclick="closeMobileSidebar()" title="${escapeAttr(meta.title)}" class="sb-link touch-target flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${active ? 'bg-primary-50 text-primary font-medium' : 'text-ink-secondary hover:bg-gray-50'}">
             <i data-lucide="${meta.icon}" class="w-[18px] h-[18px] flex-shrink-0"></i>
             <span class="flex-1 truncate sb-label">${meta.title}</span>
             ${badge ? `<span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-medium bg-primary text-white flex-shrink-0 sb-label">${badge}</span>` : ''}
@@ -51,39 +51,99 @@ function renderSidebar() {
 
 function renderMobileSidebar() {
   return `<div id="mobileSidebar" class="fixed inset-0 z-50 hidden lg:hidden">
-    <div class="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onclick="closeMobileSidebar()"></div>
-    <div id="mobileSidebarPanel" class="absolute inset-y-0 right-0 w-72 max-w-[85vw] bg-white shadow-2xl flex flex-col transition-transform duration-300 translate-x-full">${renderSidebarContent()}</div>
+    <div class="absolute inset-0 bg-black/40 backdrop-blur-[2px]" data-overlay-backdrop></div>
+    <div id="mobileSidebarPanel" class="absolute inset-y-0 right-0 w-72 max-w-[85vw] bg-white shadow-2xl flex flex-col transition-transform duration-300 translate-x-full">
+      <h2 id="mobileSidebarTitle" class="sr-only">قائمة التنقل</h2>
+      ${renderSidebarContent()}
+    </div>
   </div>`;
 }
 
+let _mobileSidebarHideTimer = null;
+
+function syncMobileMenuTrigger(expanded) {
+  const btn = document.getElementById('mobileMenuBtn');
+  if (!btn) return;
+  btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+  btn.setAttribute('aria-label', expanded ? 'إغلاق القائمة' : 'فتح القائمة');
+}
+
 function toggleMobileSidebar() {
+  if (window.OverlayManager && OverlayManager.isOpen('mobileSidebar')) {
+    closeMobileSidebar();
+    return;
+  }
   const el = document.getElementById('mobileSidebar');
-  if (!el) return;
+  const panel = document.getElementById('mobileSidebarPanel');
+  if (!el || !panel) return;
+  if (!window.OverlayManager) { el.classList.remove('hidden'); return; }
+  if (_mobileSidebarHideTimer) { clearTimeout(_mobileSidebarHideTimer); _mobileSidebarHideTimer = null; }
+  el.style.pointerEvents = '';
   el.classList.remove('hidden');
-  document.body.style.overflow = 'hidden';
-  requestAnimationFrame(() => document.getElementById('mobileSidebarPanel').classList.remove('translate-x-full'));
+  const opened = OverlayManager.open({
+    id: 'mobileSidebar',
+    type: 'dialog',
+    root: el,
+    panel,
+    labelledBy: 'mobileSidebarTitle',
+    initialFocus: () => panel.querySelector('button[aria-label="إغلاق القائمة"]') || panel.querySelector('a[href], button'),
+    dismissible: true,
+    closeOnBackdrop: true,
+    onClose: () => {
+      syncMobileMenuTrigger(false);
+      el.style.pointerEvents = 'none';
+      panel.classList.add('translate-x-full');
+      if (_mobileSidebarHideTimer) clearTimeout(_mobileSidebarHideTimer);
+      _mobileSidebarHideTimer = setTimeout(() => {
+        _mobileSidebarHideTimer = null;
+        if (!OverlayManager.isOpen('mobileSidebar')) el.classList.add('hidden');
+      }, 300);
+    }
+  });
+  if (!opened) { el.classList.add('hidden'); return; }
+  syncMobileMenuTrigger(true);
+  requestAnimationFrame(() => {
+    if (OverlayManager.isOpen('mobileSidebar')) panel.classList.remove('translate-x-full');
+  });
   refreshIcons();
 }
 
 function closeMobileSidebar() {
+  if (OverlayManager.isOpen('mobileSidebar')) {
+    OverlayManager.close('mobileSidebar');
+    return;
+  }
   const el = document.getElementById('mobileSidebar');
   if (!el || el.classList.contains('hidden')) return;
-  document.getElementById('mobileSidebarPanel').classList.add('translate-x-full');
-  document.body.style.overflow = '';
-  setTimeout(() => el.classList.add('hidden'), 300);
+  el.classList.add('hidden');
+  const panel = document.getElementById('mobileSidebarPanel');
+  if (panel) panel.classList.add('translate-x-full');
+  syncMobileMenuTrigger(false);
+}
+
+function getSubRouteTitle() {
+  if (!state.subId) return '';
+  const map = {
+    '/blog-template': { new: 'مقال جديد' },
+    '/collections': { new: 'إضافة عنصر' },
+  };
+  return (map[state.route] && map[state.route][state.subId]) || '';
 }
 
 function renderTopbar() {
   const meta = ROUTES[state.route] || { title:'', group:'' };
+  const subTitle = getSubRouteTitle();
   return `<header class="h-14 md:h-16 bg-white border-b border-gray-200 sticky top-0 z-30 flex items-center justify-between px-4 md:px-6 gap-3">
     <div class="flex items-center gap-2 md:gap-3 min-w-0">
-      <button onclick="toggleMobileSidebar()" class="lg:hidden touch-target w-11 h-11 rounded-lg hover:bg-gray-100 flex items-center justify-center text-ink-secondary flex-shrink-0" aria-label="فتح القائمة"><i data-lucide="menu" class="w-5 h-5"></i></button>
+      <button id="mobileMenuBtn" onclick="toggleMobileSidebar()" class="lg:hidden touch-target w-11 h-11 rounded-lg hover:bg-gray-100 flex items-center justify-center text-ink-secondary flex-shrink-0" aria-label="فتح القائمة" aria-controls="mobileSidebar" aria-expanded="false" aria-haspopup="dialog"><i data-lucide="menu" class="w-5 h-5"></i></button>
       <nav class="flex items-center gap-1.5 text-sm min-w-0" aria-label="مسار التنقل">
         ${meta.group ? `<span class="text-ink-tertiary hidden md:inline text-xs">${meta.group}</span><i data-lucide="chevron-left" class="w-3.5 h-3.5 text-ink-quaternary hidden md:inline flex-shrink-0"></i>` : ''}
-        <span class="font-bold text-primary bg-primary-50 px-2.5 py-1 rounded-md truncate">${meta.title}</span>
+        ${subTitle
+          ? `<a href="#${state.route}" class="touch-target inline-flex items-center font-medium text-ink-secondary hover:text-primary text-xs md:text-sm whitespace-nowrap">${meta.title}</a><i data-lucide="chevron-left" class="w-3.5 h-3.5 text-ink-quaternary flex-shrink-0"></i><span class="font-bold text-primary bg-primary-50 px-2.5 py-1 rounded-md truncate" aria-current="page">${subTitle}</span>`
+          : `<span class="font-bold text-primary bg-primary-50 px-2.5 py-1 rounded-md truncate" aria-current="page">${meta.title}</span>`}
       </nav>
     </div>
-    <button onclick="openGlobalSearch()" class="flex items-center gap-2 h-10 px-3 rounded-lg border border-gray-200 bg-gray-50 hover:border-primary hover:bg-white text-xs text-ink-tertiary transition-all" aria-label="بحث عام">
+    <button onclick="openGlobalSearch()" class="touch-target flex items-center gap-2 h-10 px-3 rounded-lg border border-gray-200 bg-gray-50 hover:border-primary hover:bg-white text-xs text-ink-tertiary transition-all flex-shrink-0" aria-label="بحث عام">
       <i data-lucide="search" class="w-4 h-4"></i>
       <span class="hidden sm:inline">بحث سريع...</span>
       <kbd class="hidden md:inline-block px-1.5 py-0.5 text-[10px] bg-white border border-gray-200 rounded font-mono">/</kbd>
@@ -92,6 +152,7 @@ function renderTopbar() {
 }
 
 function refreshSidebar() {
+  if (window.OverlayManager && OverlayManager.isOpen('mobileSidebar')) OverlayManager.close('mobileSidebar');
   const sb = document.querySelector('aside');
   if (sb) sb.outerHTML = renderSidebar();
   const ms = document.getElementById('mobileSidebar');
@@ -104,24 +165,40 @@ function refreshSidebar() {
 /* ---- Global Search Modal ---- */
 function openGlobalSearch() {
   if (document.getElementById('globalSearchModal')) return;
+  if (window.OverlayManager && OverlayManager.getTop()) return;
   document.body.insertAdjacentHTML('beforeend', `
     <div class="fixed inset-0 z-[85] flex items-start justify-center p-4 pt-16" id="globalSearchModal">
-      <div class="absolute inset-0 bg-black/50 backdrop-blur-[2px]" onclick="closeGlobalSearch()"></div>
-      <div class="relative bg-white rounded-xl shadow-2xl max-w-xl w-full overflow-hidden fade-in">
+      <div class="absolute inset-0 bg-black/50 backdrop-blur-[2px]" data-overlay-backdrop></div>
+      <div id="globalSearchPanel" role="document" class="relative bg-white rounded-xl shadow-2xl max-w-xl w-full overflow-hidden fade-in">
+        <h2 id="globalSearchTitle" class="sr-only">البحث العام</h2>
         <div class="flex items-center gap-3 px-4 border-b border-gray-200">
           <i data-lucide="search" class="w-4 h-4 text-ink-quaternary"></i>
-          <input id="globalSearchInput" type="text" oninput="runGlobalSearch(this.value)" placeholder="ابحث في الصفحات، الطلبات، الخدمات، الإعدادات..." class="w-full h-12 bg-transparent text-sm focus:outline-none">
-          <button onclick="closeGlobalSearch()" class="text-xs text-ink-quaternary hover:text-ink px-2 py-1 rounded border border-gray-200">Esc</button>
+          <input id="globalSearchInput" type="text" oninput="runGlobalSearch(this.value)" placeholder="ابحث في الصفحات، الطلبات، الخدمات، الإعدادات..." aria-label="نص البحث" class="w-full h-12 bg-transparent text-sm focus:outline-none">
+          <button type="button" onclick="closeGlobalSearch()" aria-label="إغلاق البحث العام" class="text-xs text-ink-quaternary hover:text-ink px-2 py-1 rounded border border-gray-200">Esc</button>
         </div>
         <div id="globalSearchResults" class="max-h-[60vh] overflow-y-auto p-2"></div>
       </div>
     </div>`);
   refreshIcons();
-  const inp = document.getElementById('globalSearchInput');
-  if (inp) { inp.focus(); runGlobalSearch(''); }
+  runGlobalSearch('');
+  OverlayManager.open({
+    id: 'globalSearchModal',
+    type: 'dialog',
+    root: document.getElementById('globalSearchModal'),
+    panel: document.getElementById('globalSearchPanel'),
+    labelledBy: 'globalSearchTitle',
+    initialFocus: () => document.getElementById('globalSearchInput'),
+    dismissible: true,
+    closeOnBackdrop: true,
+    onClose: () => {
+      const el = document.getElementById('globalSearchModal');
+      if (el) el.remove();
+    }
+  });
 }
 
 function closeGlobalSearch() {
+  if (window.OverlayManager && OverlayManager.close('globalSearchModal')) return;
   const el = document.getElementById('globalSearchModal');
   if (el) el.remove();
 }

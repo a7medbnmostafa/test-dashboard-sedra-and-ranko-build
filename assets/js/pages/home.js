@@ -48,9 +48,9 @@ function renderHomeBlocks() {
       </div>
       <div class="flex items-center gap-2 flex-shrink-0 ms-auto">
         ${statusBadge}
-        <button onclick="event.stopPropagation(); openDraftPreview('${b.id}','home')" class="w-8 h-8 rounded-lg border border-gray-200 bg-white text-ink-tertiary hover:border-primary hover:text-primary flex items-center justify-center" title="معاينة القسم" aria-label="معاينة"><i data-lucide="eye" class="w-4 h-4"></i></button>
-        <button onclick="event.stopPropagation(); toggleBlockPublish('${b.id}','home')" class="w-8 h-8 rounded-lg border border-gray-200 bg-white text-ink-tertiary hover:border-primary hover:text-primary flex items-center justify-center" title="${isPub ? 'تحويل لمسودة' : 'نشر'}" aria-label="نشر"><i data-lucide="${isPub ? 'eye-off' : 'send'}" class="w-4 h-4"></i></button>
-        <label class="relative inline-flex items-center cursor-pointer" onclick="event.stopPropagation()">
+        <button onclick="event.stopPropagation(); openDraftPreview('${b.id}','home')" class="touch-target w-8 h-8 rounded-lg border border-gray-200 bg-white text-ink-tertiary hover:border-primary hover:text-primary flex items-center justify-center" title="معاينة القسم" aria-label="معاينة"><i data-lucide="eye" class="w-4 h-4"></i></button>
+        <button onclick="event.stopPropagation(); toggleBlockPublish('${b.id}','home')" class="touch-target w-8 h-8 rounded-lg border border-gray-200 bg-white text-ink-tertiary hover:border-primary hover:text-primary flex items-center justify-center" title="${isPub ? 'تحويل لمسودة' : 'نشر'}" aria-label="نشر"><i data-lucide="${isPub ? 'eye-off' : 'send'}" class="w-4 h-4"></i></button>
+        <label class="touch-target justify-center relative inline-flex items-center cursor-pointer" onclick="event.stopPropagation()">
           <input type="checkbox" class="sr-only peer" ${b.visible ? 'checked' : ''} onchange="toggleHomeBlockVisible('${b.id}', this.checked)" aria-label="إظهار القسم">
           <div class="w-9 h-5 bg-gray-300 peer-checked:bg-primary rounded-full transition-colors"></div>
           <div class="absolute right-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform peer-checked:-translate-x-4"></div>
@@ -91,19 +91,43 @@ function openDraftPreview(blockId, source) {
   if (document.getElementById('draftPreviewModal')) return;
   document.body.insertAdjacentHTML('beforeend', `
     <div class="fixed inset-0 z-[80] flex items-center justify-center p-4" id="draftPreviewModal">
-      <div class="absolute inset-0 bg-black/50 backdrop-blur-[2px]" onclick="document.getElementById('draftPreviewModal').remove()"></div>
-      <div class="relative bg-white rounded-xl shadow-2xl max-w-xl w-full p-5 fade-in">
+      <div class="absolute inset-0 bg-black/50 backdrop-blur-[2px]" data-overlay-backdrop></div>
+      <div id="draftPreviewPanel" class="relative bg-white rounded-xl shadow-2xl max-w-xl w-full p-5 fade-in">
         <div class="flex items-center justify-between mb-4">
           <div>
-            <div class="font-bold text-ink">معاينة — ${escapeHtml(b.labelAr || b.id)}</div>
-            <div class="text-xs text-ink-tertiary">الحالة: ${b.status === 'published' ? 'منشور' : 'مسودة'}</div>
+            <div id="draftPreviewTitle" class="font-bold text-ink">معاينة — ${escapeHtml(b.labelAr || b.id)}</div>
+            <div id="draftPreviewSub" class="text-xs text-ink-tertiary">الحالة: ${b.status === 'published' ? 'منشور' : 'مسودة'}</div>
           </div>
-          <button onclick="document.getElementById('draftPreviewModal').remove()" class="w-9 h-9 rounded-lg hover:bg-gray-100 flex items-center justify-center" aria-label="إغلاق"><i data-lucide="x" class="w-5 h-5"></i></button>
+          <button id="draftPreviewCloseBtn" onclick="closeDraftPreview()" class="touch-target w-11 h-11 md:w-9 md:h-9 rounded-lg hover:bg-gray-100 flex items-center justify-center flex-shrink-0" aria-label="إغلاق معاينة المسودة"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
         ${renderBlockPreview(b)}
       </div>
     </div>`);
   refreshIcons();
+  OverlayManager.open({
+    id: 'draftPreviewModal',
+    type: 'dialog',
+    root: document.getElementById('draftPreviewModal'),
+    panel: document.getElementById('draftPreviewPanel'),
+    labelledBy: 'draftPreviewTitle',
+    describedBy: 'draftPreviewSub',
+    initialFocus: '#draftPreviewCloseBtn',
+    dismissible: true,
+    closeOnBackdrop: true,
+    onClose: () => {
+      const el = document.getElementById('draftPreviewModal');
+      if (el) el.remove();
+    }
+  });
+}
+
+function closeDraftPreview() {
+  if (window.OverlayManager && OverlayManager.isOpen('draftPreviewModal')) {
+    OverlayManager.close('draftPreviewModal');
+    return;
+  }
+  const el = document.getElementById('draftPreviewModal');
+  if (el) el.remove();
 }
 
 function moveHomeBlock(idx, dir) {

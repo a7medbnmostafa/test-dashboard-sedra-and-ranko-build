@@ -110,11 +110,11 @@ function openStatusEditor(id) {
 
   document.body.insertAdjacentHTML('beforeend', `
     <div class="fixed inset-0 z-[70] flex items-center justify-center p-4" id="statusEditorModal">
-      <div class="absolute inset-0 bg-black/50 backdrop-blur-[2px]" onclick="closeStatusEditor()"></div>
-      <div class="relative bg-white rounded-xl shadow-2xl max-w-lg w-full p-5 fade-in max-h-[90vh] overflow-y-auto">
+      <div class="absolute inset-0 bg-black/50 backdrop-blur-[2px]" data-overlay-backdrop></div>
+      <div id="statusEditorPanel" class="relative bg-white rounded-xl shadow-2xl max-w-lg w-full p-5 fade-in max-h-[90vh] overflow-y-auto">
         <div class="flex items-center gap-3 mb-4">
           <div class="w-10 h-10 rounded-full bg-primary-50 text-primary flex items-center justify-center"><i data-lucide="${isEdit ? 'pencil' : 'plus'}" class="w-5 h-5"></i></div>
-          <h3 class="font-bold text-ink text-lg">${isEdit ? 'تعديل الحالة' : 'حالة جديدة'}</h3>
+          <h3 id="statusEditorTitle" class="font-bold text-ink text-lg">${isEdit ? 'تعديل الحالة' : 'حالة جديدة'}</h3>
         </div>
         <div class="space-y-4">
           <div>
@@ -180,12 +180,58 @@ function openStatusEditor(id) {
     });
   });
   window.__statusEditorColor = () => selectedColor;
+  window.__statusEditorInitial = {
+    labelAr,
+    labelEn,
+    color: selectedColor,
+    isFinal: document.getElementById('statusIsFinal').checked,
+    showInFilters: document.getElementById('statusShowInFilters').checked
+  };
+  OverlayManager.open({
+    id: 'statusEditorModal',
+    type: 'dialog',
+    root: document.getElementById('statusEditorModal'),
+    panel: document.getElementById('statusEditorPanel'),
+    labelledBy: 'statusEditorTitle',
+    initialFocus: '#statusLabelAr',
+    isDirty: () => {
+      const init = window.__statusEditorInitial;
+      const ar = document.getElementById('statusLabelAr');
+      const en = document.getElementById('statusLabelEn');
+      const isFinal = document.getElementById('statusIsFinal');
+      const showInFilters = document.getElementById('statusShowInFilters');
+      if (!init || !ar || !en || !isFinal || !showInFilters) return false;
+      const color = window.__statusEditorColor ? window.__statusEditorColor() : init.color;
+      return ar.value !== init.labelAr || en.value !== init.labelEn || color !== init.color ||
+        isFinal.checked !== init.isFinal || showInFilters.checked !== init.showInFilters;
+    },
+    dismissible: true,
+    closeOnBackdrop: true,
+    unsaved: {
+      title: 'توجد تغييرات غير محفوظة',
+      message: 'هل تريد إغلاق محرر الحالة وفقدان التعديلات غير المحفوظة؟',
+      confirmLabel: 'إغلاق بدون حفظ',
+      cancelLabel: 'متابعة التعديل'
+    },
+    onClose: () => {
+      const el = document.getElementById('statusEditorModal');
+      if (el) el.remove();
+      window.__statusEditorColor = null;
+      window.__statusEditorInitial = null;
+    }
+  });
 }
 
-function closeStatusEditor() {
+function closeStatusEditor(force = false) {
+  if (window.OverlayManager && OverlayManager.isOpen('statusEditorModal')) {
+    if (force) OverlayManager.close('statusEditorModal');
+    else OverlayManager.requestClose('statusEditorModal');
+    return;
+  }
   const el = document.getElementById('statusEditorModal');
   if (el) el.remove();
   window.__statusEditorColor = null;
+  window.__statusEditorInitial = null;
 }
 
 function saveStatusEditor(id) {
@@ -217,7 +263,7 @@ function saveStatusEditor(id) {
     showToast(`تمت إضافة «${labelAr}»`);
   }
   saveAll();
-  closeStatusEditor();
+  closeStatusEditor(true);
   rerenderStatusesPage();
 }
 
